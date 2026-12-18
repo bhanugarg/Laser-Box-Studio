@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Laser Box Studio</title>
+<meta name="claude:search" content="A laser cut box generator with adjustable finger joints, inside or outside sizing, open top, a resizable lid hole and an optional replacement bottom panel with automatically matched internal finger slots. Preview and export laser-ready SVG files.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f5f8;--surface:#fff;--surface-soft:#f8fafc;--text:#192431;--muted:#687586;--line:#e2e7ed;--accent:#e56a35;--accent-dark:#c95125;--cut:#d9230f;--eng:#2563eb;--success:#16845b;--shadow:0 8px 30px rgba(24,36,49,.055);color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-padding-top:18px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;overflow:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app-shell{max-width:1440px;height:100vh;margin:0 auto;padding:0 24px 16px;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:76px;flex:0 0 76px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:40px;height:40px;display:grid;place-items:center;background:#fff1e9;border:1px solid #f7d6c5;border-radius:12px;color:var(--accent)}
+.brand-mark svg{width:24px;height:24px}
+.brand-title{font-size:17px;font-weight:760;letter-spacing:-.025em;line-height:1.2}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.11em;text-transform:uppercase;margin-top:4px}
+.top-meta{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#1aa477;display:inline-block;margin-right:6px}
+.top-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;white-space:nowrap}
+.app-layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:stretch;flex:1;min-height:0;overflow:hidden}
+.sidebar,.workspace{background:var(--surface);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.sidebar{padding:17px;min-height:0;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cbd4de transparent}
+.sidebar-head{padding:3px 2px 13px}
+.sidebar-head h2{font-size:15px;letter-spacing:-.02em;margin:0 0 3px;color:var(--text)}
+.sidebar-head p{font-size:12px;color:var(--muted);margin:0}
+.setting-group{padding:12px 0 2px;margin:0 0 9px;border-bottom:1px solid var(--line)}
+.setting-group:last-child{border-bottom:0;margin-bottom:0}
+.group-body{padding:0 2px 10px}
+label{display:block;color:#526172;font-size:11px;font-weight:640;margin:0 0 5px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{margin-bottom:11px;min-width:0}
+input[type=number],select{width:100%;min-width:0;padding:9px 10px;border:1px solid #dce3ea;border-radius:9px;background:#fff;color:var(--text);font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s}
+input[type=number]:focus,select:focus{border-color:#ed9a75;box-shadow:0 0 0 3px rgba(229,106,53,.12)}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;background:#f1f4f7;border:1px solid #e6ebf0;border-radius:10px;margin-bottom:13px}
+.seg label{position:relative;margin:0;cursor:pointer;text-align:center}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:7px 8px;border-radius:7px;color:#687586;font-size:12px;font-weight:680}
+.seg input:checked+span{background:#fff;color:var(--accent-dark);box-shadow:0 1px 4px rgba(24,36,49,.12)}
+.seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:1px}
+.chk{display:flex;align-items:flex-start;gap:8px;margin:6px 0 7px;color:#344253;font-size:12px;font-weight:600;line-height:1.4}
+.chk input{width:15px;height:15px;accent-color:var(--accent);margin:1px 0 0;flex:0 0 auto}
+.note{font-size:10.5px;line-height:1.45;color:#84909d;margin:5px 0 9px}
+.box{display:none;margin-top:10px;padding:11px;background:#f8fafc;border:1px solid #edf1f5;border-radius:10px}
+.box.on{display:block}
+.range-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px;margin-top:5px}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:ew-resize;margin:6px 0}
+.range-value{font-size:11px;color:#687586;font-variant-numeric:tabular-nums;min-width:55px;text-align:right}
+.workspace{padding:18px;min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:15px;flex:0 0 auto}
+.workspace-head h2{font-size:17px;letter-spacing:-.025em;margin:0 0 3px}
+.workspace-head p{font-size:12px;color:var(--muted);margin:0}
+.workspace-badge{border:1px solid #dcefe7;background:#f0faf5;color:#18784f;border-radius:999px;padding:6px 10px;font-size:10px;font-weight:750;white-space:nowrap}
+.preview-shell{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fff;display:flex;flex:1 1 auto;flex-direction:column;min-height:220px}
+.preview-toolbar{height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 13px;border-bottom:1px solid var(--line);background:#fbfcfd}
+.preview-hint{font-size:10px;color:#8a96a3;white-space:nowrap}
+#preview{background:#fff;flex:1 1 auto;min-height:0;padding:14px;overflow:auto;display:flex;align-items:center;justify-content:center}
+#preview[hidden]{display:none}
+#preview svg{width:100%;height:auto;display:block;max-height:100%;overflow:visible}
+#preview svg path{stroke-linejoin:round;stroke-linecap:round;stroke:var(--cut);stroke-width:1.5px;vector-effect:non-scaling-stroke;fill:none}
+#preview svg path.eng{stroke:var(--eng)}
+#preview svg text{fill:#858f9b;font-family:system-ui,sans-serif}
+#info{font-size:11px;color:#647285;margin-top:10px;line-height:1.5;flex:0 0 auto;max-height:56px;overflow:auto}
+#warn{font-size:11px;margin-top:5px;line-height:1.4;color:#c43b2e;flex:0 0 auto;max-height:38px;overflow:auto}
+#msg{font-size:11px;min-height:16px;color:#19805a;margin:5px 0 0;flex:0 0 auto}
+.export-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex:0 0 auto}
+.export-label{font-size:11px;font-weight:750;color:#475566}
+.btns{display:flex;gap:7px;flex-wrap:wrap}
+.btns button{border:1px solid #dfe5eb;background:#fff;color:#475566;border-radius:9px;padding:9px 12px;font-size:11px;font-weight:720;transition:transform .12s,border-color .12s,background .12s}
+.btns button:hover{border-color:#f0b398;background:#fffaf7;transform:translateY(-1px)}
+.btns button.p{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 9px rgba(229,106,53,.18)}
+.btns button.p:hover{background:var(--accent-dark)}
+#cp{background:#f8fafc}
+@media(max-width:980px){.app-layout{grid-template-columns:300px minmax(0,1fr)}.app-shell{padding-left:16px;padding-right:16px}}
+@media(max-width:760px){
+  body{overflow:auto}
+  .app-shell{height:auto;min-height:100vh;display:block;overflow:visible;padding:0 10px 20px}
+  .app-layout{display:grid;grid-template-columns:1fr;height:auto;min-height:0;overflow:visible;gap:14px}
+  .sidebar{order:2;height:auto;max-height:none;overflow:visible}
+  .workspace{order:1;height:auto;min-height:560px;overflow:visible;padding:12px}
+  .topbar{height:66px;margin-bottom:14px}
+  .workspace-head{margin-bottom:10px}
+  .preview-shell{height:390px;min-height:320px;flex:none}
+  #preview{min-height:0}
+  .preview-hint{display:none}
+  .export-bar{align-items:flex-start;flex-direction:column}
+  .btns{width:100%}
+  .btns button{flex:1;min-width:calc(50% - 5px)}
+  .top-meta .top-chip:nth-child(2){display:none}
+}
+@media(max-width:420px){
+  .top-chip{padding:6px 8px}
+  .brand-title{font-size:15px}
+  .brand-sub{font-size:9px}
+  .preview-toolbar{padding:0 8px}
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.2V20" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 5.3 16 9.8" stroke="currentColor" stroke-width="1.3"/></svg></div>
+      <div><div class="brand-title">Laser Box Studio</div><div class="brand-sub">Parametric box designer</div></div>
+    </div>
+    <div class="top-meta"><span class="top-chip"><span class="status-dot"></span>Runs locally</span><span class="top-chip">SVG · DXF · PLT</span></div>
+  </header>
+
+  <main class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-head"><h2>Build your box</h2><p>Change a setting to update the cutting layout.</p></div>
+
+      <section class="setting-group">
+        
+        <div class="group-body">
+          <div class="seg" role="radiogroup" aria-label="Units">
+            <label><input type="radio" name="unit" value="mm" checked><span>Millimetres</span></label>
+            <label><input type="radio" name="unit" value="in"><span>Inches</span></label>
+          </div>
+          <div class="f"><label for="sizing">Dimension reference</label><select id="sizing"><option value="out">Outside size</option><option value="in">Inside size</option></select></div>
+          <div class="row">
+            <div class="f"><label for="L">Length (<span class="u">mm</span>)</label><input type="number" id="L" value="100" min="0.1" step="any"></div>
+            <div class="f"><label for="W">Breadth (<span class="u">mm</span>)</label><input type="number" id="W" value="70" min="0.1" step="any"></div>
+          </div>
+          <div class="row">
+            <div class="f"><label for="H">Height (<span class="u">mm</span>)</label><input type="number" id="H" value="50" min="0.1" step="any"></div>
+            <div class="f"><label for="T">Material thickness (<span class="u">mm</span>)</label><input type="number" id="T" value="3" min="0.1" step="any"></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="open"> Open top (no lid)</label>
+        </div>
+      </section>
+
+      <section class="setting-group">
+        
+        <div class="group-body">
+          <div class="f"><label for="F">Target finger width (<span class="u">mm</span>)</label><input type="number" id="F" value="10" min="0.1" step="any"></div>
+          <div class="range-row"><input type="range" id="F_range" min="4.5" max="35" step="0.25" value="10" aria-label="Drag to adjust finger width"><span class="range-value" id="F_value">10 mm</span></div>
+          <p class="note">Finger spacing is distributed evenly along each edge. Minimum pitch is 1.5× material thickness.</p>
+        </div>
+      </section>
+
+      <section class="setting-group">
+        
+        <div class="group-body">
+          <label class="chk"><input type="checkbox" id="th_on"> Cut a hole in the top panel</label>
+          <div class="box" id="th_box">
+            <div class="f"><label for="th_shape">Cutout shape</label><select id="th_shape"><option value="rect">Rectangle</option><option value="ellipse">Ellipse / circle</option><option value="slot">Slot</option></select></div>
+            <div class="row"><div class="f"><label for="th_w">Width (<span class="u">mm</span>)</label><input type="number" id="th_w" value="40" step="any"></div><div class="f"><label for="th_h">Height (<span class="u">mm</span>)</label><input type="number" id="th_h" value="25" step="any"></div></div>
+            <p class="note" id="th_hint">For a circle choose Ellipse and use the same width and height.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="setting-group">
+        
+        <div class="group-body">
+          <label class="chk"><input type="checkbox" id="bc_on"> Enable extended contour bottom</label>
+          <div class="box" id="bc_box">
+            <p class="note">The bottom insert slots use the exact same positions and widths as the wall tabs. Wall profiles stay unchanged.</p>
+            <div class="row"><div class="f"><label for="bc_extra">Outer extension per side (<span class="u">mm</span>)</label><input type="number" id="bc_extra" value="3" min="0" step="any"></div><div class="f"><label for="bc_corner">Outer corner radius (<span class="u">mm</span>)</label><input type="number" id="bc_corner" value="2" min="0" step="any"></div></div>
+            <p class="note">Extension is added outside each box edge. A 3 mm setting adds 6 mm to the total length and breadth.</p>
+            <div class="note" id="bc_auto_summary">Enable the contour bottom to see the exact wall/base match.</div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <div class="workspace-head"><div><h2>Design workspace</h2><p>Review your live laser-cutting layout.</p></div><span class="workspace-badge">LIVE PREVIEW</span></div>
+      <div class="preview-shell">
+        <div class="preview-toolbar">
+          <span class="preview-hint">Red = cut · Blue = engrave</span>
+        </div>
+        <div id="preview" role="tabpanel" aria-label="2D SVG cutting preview"></div>
+      </div>
+      <div id="info"></div><div id="warn" class="err" role="status"></div><div id="msg" aria-live="polite"></div>
+      <div class="export-bar"><span class="export-label">Export cutting files</span><div class="btns"><button class="p" id="dl" type="button">Download SVG</button><button id="dl_dxf" type="button">Download DXF</button><button id="dl_plt" type="button">Download PLT</button><button id="cp" type="button">Copy SVG</button></div></div>
+    </section>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const LEN=['L','W','H','T','F','th_w','th_h','bc_extra','bc_corner'];
+let unit='mm';
+const fac=()=>unit==='in'?25.4:1;
+const mm=id=>parseFloat($(id).value)*fac();
+const r=n=>(+n.toFixed(3)).toString();
+const fmt=x=>unit==='in'?(+(x/25.4).toFixed(3))+' in':r(x)+' mm';
+const fmtMM=x=>unit==='in'?(+(x/25.4).toFixed(3))+' in':r(x)+' mm';
+
+function oddN(E,F){
+  let n=Math.round(E/F);
+  if(n%2===0)n+=(E/F>n)?1:-1;
+  return Math.max(3,n);
+}
+function edge(E,win,T,F){
+  const n=oddN(E,Math.max(F,1.5*T)),f=E/n,o=[];
+  for(let j=0;j<n;j++)o.push(((j%2===0)===win)?0:T);
+  return{n,f,o};
+}
+const straight=()=>({n:1,f:0,o:[0]});
+function outline(A,B,eb,er,et,el){
+  const last=e=>e.o[e.o.length-1];
+  const start=e=>e.startInset||0;
+  const end=e=>e.endInset||0;
+  const C=[[eb.startInset!==undefined?eb.startInset:last(el),eb.o[0]],
+           [A-(eb.endInset!==undefined?eb.endInset:er.o[0]),last(eb)],
+           [A-last(er),B-et.o[0]],[el.o[0],B-last(et)]];
+  const M=[(s,o)=>[s,o],(s,o)=>[A-o,s],(s,o)=>[A-s,B-o],(s,o)=>[o,B-s]];
+  const P=[];
+  [eb,er,et,el].forEach((e,i)=>{
+    P.push(C[i]);
+    for(let j=1;j<e.n;j++){
+      const a=e.o[j-1],b=e.o[j],s=start(e)+j*e.f;
+      P.push(M[i](s,a));P.push(M[i](s,b));
+    }
+  });
+  return P;
+}
+function shapeD(s,w,h,rad,cx,cy){
+  const x=cx-w/2,y=cy-h/2,R=r;
+  if(s==='ellipse'){
+    const a=w/2,b=h/2;
+    return 'M'+R(cx-a)+','+R(cy)+' A'+R(a)+','+R(b)+' 0 1 0 '+R(cx+a)+','+R(cy)+' A'+R(a)+','+R(b)+' 0 1 0 '+R(cx-a)+','+R(cy)+' Z';
+  }
+  if(s==='slot')rad=Math.min(w,h)/2;
+  rad=Math.max(0,Math.min(rad,w/2,h/2));
+  if(!rad)return 'M'+R(x)+','+R(y)+' H'+R(x+w)+' V'+R(y+h)+' H'+R(x)+' Z';
+  const a='A'+R(rad)+','+R(rad)+' 0 0 1 ';
+  return 'M'+R(x+rad)+','+R(y)+' H'+R(x+w-rad)+' '+a+R(x+w)+','+R(y+rad)+' V'+R(y+h-rad)+' '+a+R(x+w-rad)+','+R(y+h)+' H'+R(x+rad)+' '+a+R(x)+','+R(y+h-rad)+' V'+R(y+rad)+' '+a+R(x+rad)+','+R(y)+' Z';
+}
+
+function rectPath(x,y,w,h){
+  return 'M'+r(x)+','+r(y)+' H'+r(x+w)+' V'+r(y+h)+' H'+r(x)+' Z';
+}
+function polygonPath(points){
+  return 'M'+points.map(q=>r(q[0])+','+r(q[1])).join(' L')+' Z';
+}
+function roundedRectPath(w,h,rad){
+  const q=Math.max(0,Math.min(rad,w/2,h/2));
+  if(q<=0)return rectPath(0,0,w,h);
+  return 'M'+r(q)+',0 H'+r(w-q)+' A'+r(q)+','+r(q)+' 0 0 1 '+r(w)+','+r(q)+
+         ' V'+r(h-q)+' A'+r(q)+','+r(q)+' 0 0 1 '+r(w-q)+','+r(h)+
+         ' H'+r(q)+' A'+r(q)+','+r(q)+' 0 0 1 0,'+r(h-q)+
+         ' V'+r(q)+' A'+r(q)+','+r(q)+' 0 0 1 '+r(q)+',0 Z';
+}
+function addBottomContourSlots(p,boxL,boxW,T,F,extra,cornerRadius,warn){
+  // Use the exact standard edge() pattern used by the wall bottoms.
+  // In edge(..., true), intervals with offset 0 are the wall tabs.
+  const edgeX=edge(boxL,true,T,F),edgeY=edge(boxW,true,T,F);
+  const fX=edgeX.f,fY=edgeY.f;
+  if(!(isFinite(fX)&&isFinite(fY)&&fX>0&&fY>0)){
+    return 'Unable to calculate matching wall/base finger dimensions.';
+  }
+  const x0=extra,y0=extra,x1=extra+boxL,y1=extra+boxW;
+  const add=(id,d)=>p.feats.push({id,cls:'',d});
+
+  // Four L-shaped corner openings are the union of the first/last
+  // horizontal and vertical wall tabs. They meet at a clean square corner.
+  add('bottom-contour-corner-tl',polygonPath([
+    [x0,y0],[x0+fX,y0],[x0+fX,y0+T],[x0+T,y0+T],[x0+T,y0+fY],[x0,y0+fY]
+  ]));
+  add('bottom-contour-corner-tr',polygonPath([
+    [x1-fX,y0],[x1,y0],[x1,y0+fY],[x1-T,y0+fY],[x1-T,y0+T],[x1-fX,y0+T]
+  ]));
+  add('bottom-contour-corner-br',polygonPath([
+    [x1-fX,y1-T],[x1-T,y1-T],[x1-T,y1-fY],[x1,y1-fY],[x1,y1],[x1-fX,y1]
+  ]));
+  add('bottom-contour-corner-bl',polygonPath([
+    [x0,y1-fY],[x0+T,y1-fY],[x0+T,y1-T],[x0+fX,y1-T],[x0+fX,y1],[x0,y1]
+  ]));
+
+  // Intermediate intervals: only the same even-indexed intervals that
+  // form tabs on the unmodified wall bottom profile.
+  for(let i=2;i<edgeX.n-1;i+=2){
+    const x=x0+i*fX;
+    add('bottom-contour-slot-front-'+i,rectPath(x,y0,fX,T));
+    add('bottom-contour-slot-back-'+i,rectPath(x,y1-T,fX,T));
+  }
+  for(let i=2;i<edgeY.n-1;i+=2){
+    const y=y0+i*fY;
+    add('bottom-contour-slot-left-'+i,rectPath(x0,y,T,fY));
+    add('bottom-contour-slot-right-'+i,rectPath(x1-T,y,T,fY));
+  }
+
+  // The outer cut boundary is enlarged by extra on each side; slot positions
+  // remain referenced to the original box footprint at (extra, extra).
+  p.outerPath=roundedRectPath(p.A,p.B,cornerRadius);
+  p.contourSlots={nX:edgeX.n,nY:edgeY.n,pitchX:fX,pitchY:fY,extra,slotDepth:T,cornerRadius};
+  p.boxFootprint={x:extra,y:extra,w:boxL,h:boxW};
+  return '';
+}
+function addTopHole(p,T,warn){
+  const w=mm('th_w'),h=mm('th_h'),rad=0,ox=0,oy=0;
+  if(!(isFinite(w)&&isFinite(h)&&w>0&&h>0))return 'The lid hole: enter a positive width and height.';
+  if(Math.abs(ox)+w/2>p.A/2||Math.abs(oy)+h/2>p.B/2)return 'The lid hole must fit completely inside the panel.';
+  if(Math.abs(ox)+w/2>p.A/2-T||Math.abs(oy)+h/2>p.B/2-T)warn.push('The lid hole is close to a finger-joint edge; check clearance before cutting.');
+  p.feats.push({id:'top-hole',cls:'',d:shapeD($('th_shape').value,w,h,rad,p.A/2+ox,p.B/2-oy),reverse:false,cx:p.A/2+ox});
+  return '';
+}
+function compute(){
+  let L=mm('L'),W=mm('W'),H=mm('H'),T=mm('T'),F=mm('F');
+  const open=$('open').checked;
+  if(![L,W,H,T,F].every(x=>isFinite(x)&&x>0))return{error:'Enter positive numbers for length, breadth, height, thickness and finger width.'};
+  if(F<1.5*T)return{error:'Finger width must be at least 1.5× material thickness ('+fmt(1.5*T)+').'};
+  if($('sizing').value==='in'){L+=2*T;W+=2*T;H+=(open?1:2)*T;}
+  if(Math.min(L,W,H)<3.6*T)return{error:'The box is too small for this thickness. Make it larger or use thinner material.'};
+  const mk=(name,A,B,eb,er,et,el)=>({name,A,B,feats:[],bottomEdge:eb,pts:outline(A,B,eb,er,et,el)});
+  const lose=E=>edge(E,false,T,F),win=E=>edge(E,true,T,F);
+  const panels=[],warn=[];
+  const contourBottom=$('bc_on').checked;
+  const extra=contourBottom?mm('bc_extra'):0;
+  const cornerRadius=contourBottom?mm('bc_corner'):0;
+  if(contourBottom){
+    if(!isFinite(extra)||extra<0)return{error:'Extra outer contour must be zero or greater.'};
+    if(!isFinite(cornerRadius)||cornerRadius<0)return{error:'Outer corner radius must be zero or greater.'};
+    if(cornerRadius>extra)return{error:'Outer corner radius cannot exceed the extra contour added beyond the box edge.'};
+    if(cornerRadius>Math.min(L,W)/2)return{error:'Outer corner radius is too large for this bottom panel.'};
+    if((L+2*extra)<=0||(W+2*extra)<=0)return{error:'The resulting bottom-panel size is invalid.'};
+  }
+  // Keep the four wall profiles exactly as the standard finger-joint design.
+  // The bottom's insert cuts are calculated from those same wall edge patterns.
+  const bottom=contourBottom
+    ?mk('Bottom',L+2*extra,W+2*extra,straight(),straight(),straight(),straight())
+    :mk('Bottom',L,W,lose(L),lose(W),lose(L),lose(W));
+  panels.push(bottom);
+  let top=null;
+  if(!open){top=mk('Top',L,W,lose(L),lose(W),lose(L),lose(W));panels.push(top);}
+  ['Front','Back'].forEach(n=>panels.push(mk(n,L,H,win(L),win(H),open?straight():win(L),win(H))));
+  ['Left','Right'].forEach(n=>panels.push(mk(n,W,H,win(W),lose(H),open?straight():win(W),lose(H))));
+  let e='';
+  if(top&&$('th_on').checked)e=addTopHole(top,T,warn);
+  if(!e&&contourBottom)e=addBottomContourSlots(bottom,L,W,T,F,extra,cornerRadius,warn);
+  if(e)return{error:e};
+  const sheetGap=5,m=5,Rw=Math.max(2*L,2*W)+sheetGap+2*m;
+  let x=m,y=m,rowH=0,maxX=0;
+  panels.forEach(p=>{
+    if(x+p.A>Rw-m&&x>m){x=m;y+=rowH+sheetGap;rowH=0;}
+    p.x=x;p.y=y;x+=p.A+sheetGap;rowH=Math.max(rowH,p.B);maxX=Math.max(maxX,x-sheetGap);
+  });
+  return{panels,w:maxX+m,h:y+rowH+m,warn,L,W,H,T,nL:oddN(L,F),nW:oddN(W,F),nH:oddN(H,F),contourBottom,extra,cornerRadius};
+}
+function svgOf(c,labels,interactive=false){
+  let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+r(c.w)+'mm" height="'+r(c.h)+'mm" viewBox="0 0 '+r(c.w)+' '+r(c.h)+'">\n';
+  c.panels.forEach(p=>{
+    if(p.outerPath){
+      s+='<path id="'+p.name.toLowerCase()+'" transform="translate('+r(p.x)+' '+r(p.y)+')" d="'+p.outerPath+'" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n';
+    }else{
+      const d='M'+p.pts.map(q=>r(q[0]+p.x)+','+r(q[1]+p.y)).join(' L')+' Z';
+      s+='<path id="'+p.name.toLowerCase()+'" d="'+d+'" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n';
+    }
+    p.feats.forEach(f=>{
+      const eng=f.cls==='eng';
+      const transform='translate('+r(p.x)+' '+r(p.y)+')';
+      s+='<path id="'+f.id+'"'+(eng?' class="eng"':'')+' transform="'+transform+'" d="'+f.d+'" fill="none" stroke="'+(eng?'#0000ff':'#ff0000')+'" stroke-width="0.1"/>\n';
+    });
+    if(labels){
+      const fs=Math.min(p.A,p.B)/7;
+      const labelY=p.y+p.B/2+fs*0.2;
+      s+='<text x="'+r(p.x+p.A/2)+'" y="'+r(labelY)+'" font-size="'+r(fs*0.6)+'" text-anchor="middle">'+p.name+'</text>\n';
+    }
+  });
+  return s+'</svg>\n';
+}
+let current='';
+function updateRange(){
+  const rawT=mm('T'),dims=['L','W','H'].map(mm).filter(x=>isFinite(x)&&x>0);
+  const min=isFinite(rawT)&&rawT>0?1.5*rawT:0.1;
+  const smallest=dims.length?Math.min(...dims):2*min;
+  const max=Math.max(min,smallest/2);
+  const minShown=min/fac(),maxShown=max/fac(),v=parseFloat($('F').value);
+  $('F').min=r(minShown);
+  $('F_range').min=r(minShown);$('F_range').max=r(maxShown);$('F_range').step=unit==='in'?'0.01':'0.25';
+  $('F_range').value=Math.max(minShown,Math.min(maxShown,isFinite(v)?v:minShown));
+  $('F_value').textContent=isFinite(mm('F'))?fmt(mm('F')):'—';
+}
+function update(){
+  const open=$('open').checked;
+  $('th_on').disabled=open;
+  $('th_box').classList.toggle('on',$('th_on').checked&&!open);
+  $('bc_box').classList.toggle('on',$('bc_on').checked);
+  updateRange();
+  const c=compute(),W=$('warn');
+  if(c.error){$('preview').innerHTML='';$('info').textContent='';current='';W.textContent=c.error;setMsg('');return;}
+  W.textContent=c.warn.join(' ')+(open&&$('th_on').checked?' The lid hole is ignored while the top is open.':'');
+  $('preview').innerHTML=svgOf(c,true,true);
+  current=svgOf(c,false,false);
+  let info='Outside size '+fmt(c.L)+' × '+fmt(c.W)+' × '+fmt(c.H)+' · '+c.panels.length+' panels · sheet needed about '+fmt(Math.ceil(c.w))+' × '+fmt(Math.ceil(c.h))+' · fingers per edge: '+c.nL+' (length), '+c.nW+' (breadth), '+c.nH+' (height)';
+  if($('bc_on').checked){
+    const bp=c.panels.find(x=>x.name==='Bottom');
+    const fp=c.panels.find(x=>x.name==='Front'),lp=c.panels.find(x=>x.name==='Left');
+    if(bp&&bp.contourSlots){
+      info+=' · bottom contour size '+fmtMM(bp.A)+' × '+fmtMM(bp.B)+' (box footprint '+fmtMM(c.L)+' × '+fmtMM(c.W)+' plus '+fmtMM(c.extra)+' each side)';
+      info+=' · exact wall/base tab match: '+fmtMM(bp.contourSlots.pitchX)+' wide on long edges, '+fmtMM(bp.contourSlots.pitchY)+' wide on short edges';
+      $('bc_auto_summary').textContent='Matched to the unchanged wall edges: '+bp.contourSlots.nX+' intervals along length ('+fmtMM(bp.contourSlots.pitchX)+' per tab) and '+bp.contourSlots.nY+' along breadth ('+fmtMM(bp.contourSlots.pitchY)+' per tab). Slot depth '+fmtMM(c.T)+'. Outer extension '+fmtMM(c.extra)+' per side. Final bottom size '+fmtMM(bp.A)+' × '+fmtMM(bp.B)+'. Corner radius '+fmtMM(c.cornerRadius)+'.';
+    }
+  }else{$('bc_auto_summary').textContent='Enable the contour bottom to see the exact wall/base match.';}
+  $('info').textContent=info;
+}
+function setMsg(t){$('msg').textContent=t;}
+document.querySelectorAll('input,select').forEach(e=>{
+  if(e.id!=='F_range'){
+    e.addEventListener('input',update);
+    e.addEventListener('change',update);
+  }
+});
+$('F_range').addEventListener('input',()=>{$('F').value=$('F_range').value;update();});
+document.querySelectorAll('input[name=unit]').forEach(i=>i.addEventListener('change',()=>{
+  if(!i.checked)return;
+  const oldFactor=fac();unit=i.value;const newFactor=fac();
+  LEN.forEach(id=>{const e=$(id),x=parseFloat(e.value);if(isFinite(x))e.value=+(x*oldFactor/newFactor).toFixed(unit==='in'?4:3);});
+  document.querySelectorAll('.u').forEach(u=>{u.textContent=unit;});
+  update();
+}));
+function downloadTextFile(filename,content,mime){
+  const blob=new Blob([content],{type:mime||'application/octet-stream'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function safeBaseName(c){
+  return 'box_'+r(c.L)+'x'+r(c.W)+'x'+r(c.H)+'_t'+r(c.T)+'mm';
+}
+function sampleSvgPaths(svgText){
+  const parser=new DOMParser();
+  const parsed=parser.parseFromString(svgText,'image/svg+xml');
+  if(parsed.querySelector('parsererror'))throw new Error('The current SVG could not be parsed.');
+  const root=parsed.documentElement;
+  const view=(root.getAttribute('viewBox')||'0 0 1000 1000').trim().split(/[ ,]+/).map(Number);
+  const width=view[2]||1000,height=view[3]||1000;
+  const holder=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  holder.setAttribute('width',String(width)+'mm');holder.setAttribute('height',String(height)+'mm');
+  holder.setAttribute('viewBox','0 0 '+width+' '+height);
+  holder.style.position='fixed';holder.style.left='-10000px';holder.style.top='-10000px';holder.style.width='1000px';holder.style.height='1000px';
+  document.body.appendChild(holder);
+  const output=[];
+  try{
+    const sourcePaths=Array.from(parsed.getElementsByTagName('path'));
+    for(const source of sourcePaths){
+      const d=source.getAttribute('d')||'';
+      const live=document.createElementNS('http://www.w3.org/2000/svg','path');
+      live.setAttribute('d',d);holder.appendChild(live);
+      const total=live.getTotalLength();
+      if(!isFinite(total)||total<=0){live.remove();continue;}
+      const step=0.2;
+      const count=Math.max(12,Math.min(12000,Math.ceil(total/step)));
+      const tr=source.getAttribute('transform')||'';
+      const tm=tr.match(/translate\(\s*([-+\d.eE]+)(?:[ ,]+([-+\d.eE]+))?\s*\)/);
+      const tx=tm?Number(tm[1]):0,ty=tm&&tm[2]?Number(tm[2]):0;
+      const pts=[];
+      for(let i=0;i<count;i++){
+        const q=live.getPointAtLength(total*i/count);
+        pts.push([q.x+tx,q.y+ty]);
+      }
+      live.remove();
+      if(pts.length>=3)output.push({points:pts,closed:/Z\s*$/i.test(d.trim())});
+    }
+  }finally{holder.remove();}
+  if(!output.length)throw new Error('No cutting paths were found in the SVG.');
+  return {paths:output,width,height};
+}
+function dxfFromSvg(svgText){
+  const data=sampleSvgPaths(svgText),out=[];
+  out.push('0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES');
+  for(const poly of data.paths){
+    const pts=poly.points;
+    out.push('0','LWPOLYLINE','8','CUT','90',String(pts.length),'70',poly.closed?'1':'0');
+    for(const pt of pts){
+      out.push('10',r(pt[0]),'20',r(data.height-pt[1]));
+    }
+  }
+  out.push('0','ENDSEC','0','EOF');
+  return out.join('\r\n')+'\r\n';
+}
+function pltFromSvg(svgText){
+  const data=sampleSvgPaths(svgText),scale=40,out=['IN;SP1;PA;'];
+  for(const poly of data.paths){
+    const pts=poly.points;
+    const xy=pt=>[Math.round(pt[0]*scale),Math.round((data.height-pt[1])*scale)];
+    const first=xy(pts[0]);out.push('PU'+first[0]+','+first[1]+';');
+    if(pts.length>1){
+      const commands=[];
+      for(let i=1;i<pts.length;i++){
+        const q=xy(pts[i]);commands.push(q[0]+','+q[1]);
+      }
+      if(poly.closed)commands.push(first[0]+','+first[1]);
+      out.push('PD'+commands.join(',')+';');
+    }
+    out.push('PU;');
+  }
+  out.push('SP0;');
+  return out.join('\n')+'\n';
+}
+$('dl').addEventListener('click',()=>{
+  if(!current){setMsg('Correct the dimension errors before downloading.');return;}
+  try{
+    const c=compute(),name=safeBaseName(c)+'.svg';
+    downloadTextFile(name,current,'image/svg+xml;charset=utf-8');
+    setMsg('Downloaded '+name);
+  }catch(e){setMsg('SVG download failed: '+e.message);}
+});
+$('dl_dxf').addEventListener('click',()=>{
+  if(!current){setMsg('Correct the dimension errors before downloading.');return;}
+  try{
+    const c=compute(),name=safeBaseName(c)+'.dxf';
+    downloadTextFile(name,dxfFromSvg(current),'application/dxf');
+    setMsg('Downloaded '+name+' (millimetres). Curves are sampled at 0.2 mm.');
+  }catch(e){setMsg('DXF export failed: '+e.message);}
+});
+$('dl_plt').addEventListener('click',()=>{
+  if(!current){setMsg('Correct the dimension errors before downloading.');return;}
+  try{
+    const c=compute(),name=safeBaseName(c)+'.plt';
+    downloadTextFile(name,pltFromSvg(current),'application/vnd.hp-hpgl');
+    setMsg('Downloaded '+name+' (HPGL, 40 plotter units/mm).');
+  }catch(e){setMsg('PLT export failed: '+e.message);}
+});
+$('cp').addEventListener('click',()=>{
+  if(!current)return;
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=current;ta.setAttribute('aria-label','SVG code to copy');ta.style.cssText='position:fixed;left:8px;top:8px;width:2px;height:2px;opacity:.01;z-index:9999';document.body.appendChild(ta);ta.focus();ta.select();setMsg('Press Ctrl+C to copy the SVG code.');ta.addEventListener('blur',()=>ta.remove(),{once:true});};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(current).then(()=>setMsg('SVG code copied.')).catch(fb);else fb();
+});
+
+update();
+</script>
+</body>
+</html>
